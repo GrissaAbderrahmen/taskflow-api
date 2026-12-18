@@ -85,7 +85,7 @@ jobs:
         run: python scripts/sarif_gate.py reports/bandit.sarif reports/semgrep.sarif
 
       - name: pip-audit (known vulnerabilities in dependencies)
-        run: pip-audit -r requirements.txt --desc --format markdown --output reports/pip-audit.md
+        run: pip-audit -r requirements.txt --desc --format json --output reports/pip-audit.json
 
       - name: Upload Bandit results to code scanning
         if: always()
