@@ -22,9 +22,9 @@ jobs:
     name: Lint and test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -46,24 +46,79 @@ jobs:
 
       - name: Upload test reports
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-reports
           path: |
             coverage.xml
             reports/
 
+  sast:
+    name: SAST (Bandit, Semgrep, pip-audit)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write  # upload SARIF results to the repository's Security tab
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      # Scanners get their own install: Semgrep pins OpenTelemetry versions that clash with the app's.
+      - name: Install scanners
+        run: pip install "bandit[sarif]==1.9.4" "semgrep==1.190.0" "pip-audit==2.10.1"
+
+      - name: Bandit (Python security linter)
+        run: |
+          mkdir -p reports
+          bandit -r app -f sarif -o reports/bandit.sarif --exit-zero
+
+      - name: Semgrep (Python, OWASP Top 10, Dockerfile, Kubernetes and GitHub Actions rules)
+        run: >
+          semgrep scan --metrics=off --sarif --output reports/semgrep.sarif
+          --config p/python --config p/owasp-top-ten --config p/dockerfile
+          --config p/kubernetes --config p/github-actions
+
+      - name: Fail on high-severity findings
+        run: python scripts/sarif_gate.py reports/bandit.sarif reports/semgrep.sarif
+
+      - name: pip-audit (known vulnerabilities in dependencies)
+        run: pip-audit -r requirements.txt --desc --format markdown --output reports/pip-audit.md
+
+      - name: Upload Bandit results to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: reports/bandit.sarif
+          category: bandit
+
+      - name: Upload Semgrep results to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: reports/semgrep.sarif
+          category: semgrep
+
+      - name: Upload SAST reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sast-reports
+          path: reports/
+
   build:
     name: Build and smoke-test image
-    needs: test
+    needs: [test, sast]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Build image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           load: true
@@ -98,7 +153,7 @@ jobs:
       - name: Save image for the next jobs
         run: docker save "$IMAGE" -o image.tar
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: image
           path: image.tar
@@ -118,14 +173,14 @@ jobs:
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: image
 
       - name: Load the tested image
         run: docker load -i image.tar
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -143,7 +198,7 @@ jobs:
       # Optional: also push to Docker Hub when the DOCKERHUB_USERNAME and DOCKERHUB_TOKEN secrets exist.
       - name: Log in to Docker Hub
         if: env.DOCKERHUB_USERNAME != ''
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
