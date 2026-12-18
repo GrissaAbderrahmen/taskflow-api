@@ -37,12 +37,24 @@ def test_metrics_expose_stored_task_count():
 
 def test_every_request_is_logged_with_its_fields(caplog):
     caplog.set_level(logging.INFO, logger="taskflow")
-    client.post("/tasks", json={"title": "log me"})
+    response = client.post("/tasks", json={"title": "log me"})
     fields = request_logs(caplog)[-1]
     assert fields["method"] == "POST"
     assert fields["route"] == "/tasks"
     assert fields["status"] == 201
     assert fields["duration_ms"] >= 0
+    assert fields["trace_id"] == response.headers["X-Trace-Id"]
+
+
+def test_responses_carry_a_trace_id():
+    trace_id = client.get("/tasks").headers["X-Trace-Id"]
+    assert re.fullmatch(r"[0-9a-f]{32}", trace_id)
+    assert trace_id != "0" * 32
+
+
+def test_health_and_metrics_are_not_traced():
+    assert "X-Trace-Id" not in client.get("/health").headers
+    assert "X-Trace-Id" not in client.get("/metrics").headers
 
 
 def test_unhandled_errors_return_500_and_are_logged(caplog):
