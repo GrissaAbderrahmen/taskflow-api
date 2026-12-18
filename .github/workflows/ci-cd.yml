@@ -162,9 +162,80 @@ jobs:
       - name: Validate docker-compose.yml
         run: docker compose config --quiet
 
+  deploy:
+    name: Deploy to Kubernetes (kind)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+
+      - name: Create a kind cluster
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          version: v0.33.0
+          cluster_name: taskflow
+
+      - name: Load the tested image
+        run: docker load -i image.tar
+
+      - name: Deploy with the same script used for local deployments
+        run: scripts/kind-deploy.sh "$IMAGE"
+
+      - name: Port-forward the services to localhost
+        run: |
+          for svc in taskflow-api:8000 prometheus:9090 grafana:3000 jaeger:16686; do
+            kubectl -n taskflow port-forward "svc/${svc%%:*}" "${svc##*:}:${svc##*:}" >/dev/null 2>&1 &
+          done
+          for i in $(seq 1 30); do curl -fsS localhost:8000/health && break; sleep 2; done
+
+      - name: Smoke test the deployed API
+        run: |
+          curl -fsS -X POST localhost:8000/tasks -H 'Content-Type: application/json' -d '{"title":"deployed on kind"}'
+          curl -fsS localhost:8000/tasks | grep -q "deployed on kind"
+
+      - name: Check Prometheus scrapes the API
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS localhost:9090/api/v1/targets | grep -q '"health":"up"' && exit 0
+            sleep 2
+          done
+          exit 1
+
+      - name: Check traces reach Jaeger
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS localhost:16686/api/v3/services | grep -q taskflow-api && exit 0
+            sleep 2
+          done
+          exit 1
+
+      - name: Check Grafana serves the dashboard
+        run: curl -fsS localhost:3000/api/dashboards/uid/taskflow-api | grep -q '"title":"TaskFlow API"'
+
+      - name: Collect deployment evidence
+        if: always()
+        run: |
+          mkdir -p evidence
+          kubectl -n taskflow get all -o wide > evidence/kubectl-get-all.txt
+          kubectl -n taskflow describe deployment taskflow-api > evidence/describe-deployment.txt
+          kubectl -n taskflow logs deployment/taskflow-api > evidence/api-logs.jsonl
+          curl -fsS localhost:8000/metrics > evidence/metrics.txt || true
+          curl -fsS localhost:16686/api/v3/services > evidence/jaeger-services.json || true
+
+      - name: Upload deployment evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deployment-evidence
+          path: evidence/
+
   publish:
     name: Publish image
-    needs: build
+    needs: [build, deploy]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
