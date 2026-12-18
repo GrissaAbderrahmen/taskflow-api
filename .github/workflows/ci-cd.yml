@@ -85,6 +85,7 @@ jobs:
           curl -fsS localhost:8000/health
           curl -fsS -X POST localhost:8000/tasks -H 'Content-Type: application/json' -d '{"title":"smoke test"}'
           curl -fsS localhost:8000/tasks | grep -q "smoke test"
+          curl -fsS localhost:8000/metrics | grep -q 'http_requests_total{'
 
       - name: Show container logs
         if: always()
