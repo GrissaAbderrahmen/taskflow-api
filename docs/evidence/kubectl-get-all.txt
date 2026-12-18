@@ -1,0 +1,36 @@
+$ kubectl get nodes
+NAME                     STATUS   ROLES           AGE   VERSION
+taskflow-control-plane   Ready    control-plane   52m   v1.37.0
+
+$ kubectl -n taskflow get all
+NAME                                READY   STATUS    RESTARTS   AGE
+pod/grafana-594459b688-jdbfs        1/1     Running   0          25m
+pod/jaeger-d7b488bdf-ffgnj          1/1     Running   0          41m
+pod/prometheus-5df9d4d69-h7hrt      1/1     Running   0          25m
+pod/taskflow-api-75cc77c54f-v5kpk   1/1     Running   0          17s
+
+NAME                   TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)                       AGE
+service/grafana        ClusterIP   10.96.197.244   <none>        3000/TCP                      41m
+service/jaeger         ClusterIP   10.96.210.78    <none>        16686/TCP,4317/TCP,4318/TCP   41m
+service/prometheus     ClusterIP   10.96.205.216   <none>        9090/TCP                      41m
+service/taskflow-api   ClusterIP   10.96.130.17    <none>        8000/TCP                      41m
+
+NAME                           READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/grafana        1/1     1            1           41m
+deployment.apps/jaeger         1/1     1            1           41m
+deployment.apps/prometheus     1/1     1            1           41m
+deployment.apps/taskflow-api   1/1     1            1           41m
+
+NAME                                      DESIRED   CURRENT   READY   AGE
+replicaset.apps/grafana-594459b688        1         1         1       41m
+replicaset.apps/jaeger-d7b488bdf          1         1         1       41m
+replicaset.apps/prometheus-5df9d4d69      1         1         1       41m
+replicaset.apps/taskflow-api-75cc77c54f   1         1         1       17s
+replicaset.apps/taskflow-api-b75d9b9fd    0         0         0       41m
+
+$ kubectl -n taskflow rollout history deployment/taskflow-api
+deployment.apps/taskflow-api 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+
