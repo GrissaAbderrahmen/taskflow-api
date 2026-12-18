@@ -101,3 +101,54 @@ jobs:
 
       - name: Validate docker-compose.yml
         run: docker compose config --quiet
+
+  publish:
+    name: Publish image
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: image
+
+      - name: Load the tested image
+        run: docker load -i image.tar
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push to GitHub Container Registry
+        run: |
+          target="ghcr.io/${GITHUB_REPOSITORY,,}"
+          for tag in latest "sha-${GITHUB_SHA::7}"; do
+            docker tag "$IMAGE" "$target:$tag"
+            docker push "$target:$tag"
+          done
+          echo "Published \`$target:latest\` and \`$target:sha-${GITHUB_SHA::7}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      # Optional: also push to Docker Hub when the DOCKERHUB_USERNAME and DOCKERHUB_TOKEN secrets exist.
+      - name: Log in to Docker Hub
+        if: env.DOCKERHUB_USERNAME != ''
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Push to Docker Hub
+        if: env.DOCKERHUB_USERNAME != ''
+        run: |
+          target="$DOCKERHUB_USERNAME/taskflow-api"
+          for tag in latest "sha-${GITHUB_SHA::7}"; do
+            docker tag "$IMAGE" "$target:$tag"
+            docker push "$target:$tag"
+          done
+          echo "Published \`$target:latest\` on Docker Hub" >> "$GITHUB_STEP_SUMMARY"
