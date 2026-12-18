@@ -1,0 +1,7 @@
+services:
+  taskflow-api:
+    build: .
+    image: taskflow-api:local
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
