@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from itertools import count
 from threading import Lock
 
-from fastapi import FastAPI, HTTPException, Response, status
+from fastapi import FastAPI, HTTPException, Request, Response, status
 from prometheus_client import Gauge
 from pydantic import BaseModel, Field
 
@@ -12,6 +12,23 @@ from app.observability import setup_observability
 
 app = FastAPI(title="TaskFlow API", version="1.0.0", description="A small task-manager REST API.")
 setup_observability(app)
+
+# Fixes for the OWASP ZAP findings (OWASP REST Security Cheat Sheet headers).
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Cache-Control": "no-store",
+}
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next) -> Response:
+    response = await call_next(request)
+    response.headers.update(SECURITY_HEADERS)
+    if not request.url.path.startswith(("/docs", "/redoc")):  # Swagger UI needs its CDN scripts
+        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+    return response
 
 
 class TaskIn(BaseModel):
