@@ -5,9 +5,13 @@ from itertools import count
 from threading import Lock
 
 from fastapi import FastAPI, HTTPException, Response, status
+from prometheus_client import Gauge
 from pydantic import BaseModel, Field
 
+from app.observability import setup_observability
+
 app = FastAPI(title="TaskFlow API", version="1.0.0", description="A small task-manager REST API.")
+setup_observability(app)
 
 
 class TaskIn(BaseModel):
@@ -42,6 +46,7 @@ class Store:
 
 
 store = Store()
+Gauge("taskflow_tasks", "Tasks currently stored").set_function(lambda: len(store.tasks))
 
 
 @app.get("/health", tags=["ops"])
