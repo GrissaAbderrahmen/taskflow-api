@@ -1,0 +1,23 @@
+NAME                                READY   STATUS    RESTARTS   AGE   IP           NODE                     NOMINATED NODE   READINESS GATES
+pod/grafana-594459b688-496g4        1/1     Running   0          75s   10.244.0.7   taskflow-control-plane   <none>           <none>
+pod/jaeger-d7b488bdf-7m4vr          1/1     Running   0          75s   10.244.0.5   taskflow-control-plane   <none>           <none>
+pod/prometheus-5df9d4d69-tsthk      1/1     Running   0          75s   10.244.0.8   taskflow-control-plane   <none>           <none>
+pod/taskflow-api-7c8f6464fc-jq8nj   1/1     Running   0          75s   10.244.0.6   taskflow-control-plane   <none>           <none>
+
+NAME                   TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)                       AGE   SELECTOR
+service/grafana        ClusterIP   10.96.231.224   <none>        3000/TCP                      75s   app.kubernetes.io/name=grafana
+service/jaeger         ClusterIP   10.96.42.202    <none>        16686/TCP,4317/TCP,4318/TCP   75s   app.kubernetes.io/name=jaeger
+service/prometheus     ClusterIP   10.96.120.81    <none>        9090/TCP                      75s   app.kubernetes.io/name=prometheus
+service/taskflow-api   ClusterIP   10.96.108.192   <none>        8000/TCP                      75s   app.kubernetes.io/name=taskflow-api
+
+NAME                           READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                        SELECTOR
+deployment.apps/grafana        1/1     1            1           75s   grafana      grafana/grafana:13.4.0        app.kubernetes.io/name=grafana
+deployment.apps/jaeger         1/1     1            1           75s   jaeger       jaegertracing/jaeger:2.23.0   app.kubernetes.io/name=jaeger
+deployment.apps/prometheus     1/1     1            1           75s   prometheus   prom/prometheus:v3.17.0       app.kubernetes.io/name=prometheus
+deployment.apps/taskflow-api   1/1     1            1           75s   api          taskflow-api:ci               app.kubernetes.io/name=taskflow-api
+
+NAME                                      DESIRED   CURRENT   READY   AGE   CONTAINERS   IMAGES                        SELECTOR
+replicaset.apps/grafana-594459b688        1         1         1       75s   grafana      grafana/grafana:13.4.0        app.kubernetes.io/name=grafana,pod-template-hash=594459b688
+replicaset.apps/jaeger-d7b488bdf          1         1         1       75s   jaeger       jaegertracing/jaeger:2.23.0   app.kubernetes.io/name=jaeger,pod-template-hash=d7b488bdf
+replicaset.apps/prometheus-5df9d4d69      1         1         1       75s   prometheus   prom/prometheus:v3.17.0       app.kubernetes.io/name=prometheus,pod-template-hash=5df9d4d69
+replicaset.apps/taskflow-api-7c8f6464fc   1         1         1       75s   api          taskflow-api:ci               app.kubernetes.io/name=taskflow-api,pod-template-hash=7c8f6464fc

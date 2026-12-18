@@ -1,0 +1,27 @@
+# HELP http_requests_total HTTP requests
+# TYPE http_requests_total counter
+http_requests_total{method="GET",route="/health",status="200"} 130.0
+http_requests_total{method="GET",route="/metrics",status="200"} 405.0
+http_requests_total{method="POST",route="/tasks",status="201"} 670.0
+http_requests_total{method="GET",route="/tasks",status="200"} 736.0
+http_requests_total{method="GET",route="/tasks/{task_id}",status="200"} 506.0
+http_requests_total{method="PATCH",route="/tasks/{task_id}",status="200"} 336.0
+http_requests_total{method="GET",route="/tasks/{task_id}",status="404"} 105.0
+http_requests_total{method="POST",route="/tasks",status="422"} 62.0
+http_requests_total{method="DELETE",route="/tasks/{task_id}",status="204"} 129.0
+http_requests_total{method="GET",route="unmatched",status="404"} 4.0
+http_requests_total{method="PATCH",route="/tasks/{task_id}",status="404"} 1.0
+http_requests_total{method="DELETE",route="/tasks/{task_id}",status="404"} 1.0
+# HELP http_requests_created HTTP requests
+# TYPE http_requests_created gauge
+# HELP http_request_duration_seconds HTTP request latency
+# TYPE http_request_duration_seconds histogram
+http_request_duration_seconds_count{method="POST",route="/tasks"} 732.0
+http_request_duration_seconds_sum{method="POST",route="/tasks"} 1.3522047929975543
+http_request_duration_seconds_count{method="GET",route="/tasks"} 736.0
+http_request_duration_seconds_sum{method="GET",route="/tasks"} 1.4838125879980453
+# HELP http_request_duration_seconds_created HTTP request latency
+# TYPE http_request_duration_seconds_created gauge
+# HELP taskflow_tasks Tasks currently stored
+# TYPE taskflow_tasks gauge
+taskflow_tasks 541.0
