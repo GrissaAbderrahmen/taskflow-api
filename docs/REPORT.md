@@ -1,5 +1,6 @@
 # TaskFlow API: DevOps Project Report
 
+**Author:** Grissa Abderrahmen · **Class:** GRP D ·
 **Repository:** [github.com/GrissaAbderrahmen/taskflow-api](https://github.com/GrissaAbderrahmen/taskflow-api) ·
 **Image:** `ghcr.io/grissaabderrahmen/taskflow-api` ·
 **Evidence:** [EVIDENCE.md](EVIDENCE.md)
@@ -35,8 +36,8 @@ script developers use, checks the API through its Service, checks that Prometheu
 traces reach Jaeger and that Grafana serves the dashboard, and then runs the **DAST** scan. Only on
 `main`, the exact image that passed all of this is **published** to GHCR as `latest` and
 `sha-<commit>`: it is promoted, never rebuilt. Actions are pinned to commit SHAs and every job has
-least-privilege permissions. `main` is protected: all work went through 13 issues and 13 pull
-requests, each merged after a green pipeline.
+least-privilege permissions. `main` is protected: every task went through its own
+GitHub issue and pull request, merged only after a green pipeline.
 
 ## 4. Observability
 
