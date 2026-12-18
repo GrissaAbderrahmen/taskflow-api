@@ -33,8 +33,8 @@ def test_metrics_use_route_templates_not_raw_paths():
 def test_latency_buckets_start_at_one_millisecond():
     client.get("/tasks")
     body = client.get("/metrics").text
-    assert 'route="/tasks",le="0.001"' in body
-    assert 'route="/tasks",le="0.0025"' in body
+    assert 'http_request_duration_seconds_bucket{le="0.001",method="GET",route="/tasks"}' in body
+    assert 'http_request_duration_seconds_bucket{le="0.0025",method="GET",route="/tasks"}' in body
 
 
 def test_metrics_expose_stored_task_count():
