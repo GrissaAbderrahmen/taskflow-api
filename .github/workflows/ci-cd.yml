@@ -15,6 +15,7 @@ concurrency:
 
 env:
   PYTHON_VERSION: "3.13"
+  IMAGE: taskflow-api:ci
 
 jobs:
   test:
@@ -51,3 +52,52 @@ jobs:
           path: |
             coverage.xml
             reports/
+
+  build:
+    name: Build and smoke-test image
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Check the image runs as a non-root user
+        run: test "$(docker image inspect -f '{{.Config.User}}' "$IMAGE")" = "10001"
+
+      - name: Smoke test the container
+        run: |
+          docker run -d --name api -p 8000:8000 "$IMAGE"
+          for i in $(seq 1 30); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' api)" = healthy ] && break
+            sleep 2
+          done
+          docker inspect -f '{{.State.Health.Status}}' api | grep -qx healthy
+          curl -fsS localhost:8000/health
+          curl -fsS -X POST localhost:8000/tasks -H 'Content-Type: application/json' -d '{"title":"smoke test"}'
+          curl -fsS localhost:8000/tasks | grep -q "smoke test"
+
+      - name: Show container logs
+        if: always()
+        run: docker logs api
+
+      - name: Save image for the next jobs
+        run: docker save "$IMAGE" -o image.tar
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image
+          path: image.tar
+          retention-days: 3
+
+      - name: Validate docker-compose.yml
+        run: docker compose config --quiet
