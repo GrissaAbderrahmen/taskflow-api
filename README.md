@@ -7,6 +7,8 @@ A small task-manager REST API built with **FastAPI**, used to practice DevOps en
 GitHub workflow, CI/CD, Docker, Kubernetes, observability (metrics, logs, traces) and
 security scanning (SAST and DAST).
 
+**Author:** Grissa Abderrahmen, class GRP D. DevOps course project.
+
 - **API logic:** [`app/main.py`](app/main.py), 108 lines, under the 150-line budget
 - **Observability wiring:** [`app/observability.py`](app/observability.py)
 - **Final report:** [`docs/REPORT.md`](docs/REPORT.md)
