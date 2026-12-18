@@ -142,6 +142,8 @@ jobs:
           curl -fsS localhost:8000/tasks | grep -q "smoke test"
           curl -fsS localhost:8000/metrics | grep -q 'http_requests_total{'
           curl -fsSi localhost:8000/tasks | grep -qiE '^x-trace-id: [0-9a-f]{32}'
+          curl -fsSi localhost:8000/tasks | grep -qi '^x-content-type-options: nosniff'
+          ! curl -fsSi localhost:8000/health | grep -qi '^server:'
 
       - name: Check every log line is JSON
         run: docker logs api 2>&1 | python3 -c 'import json, sys; [json.loads(line) for line in sys.stdin if line.strip()]'
@@ -163,7 +165,7 @@ jobs:
         run: docker compose config --quiet
 
   deploy:
-    name: Deploy to Kubernetes (kind)
+    name: Deploy to Kubernetes (kind) and DAST
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -215,6 +217,25 @@ jobs:
 
       - name: Check Grafana serves the dashboard
         run: curl -fsS localhost:3000/api/dashboards/uid/taskflow-api | grep -q '"title":"TaskFlow API"'
+
+      - name: DAST scan of the deployed API (OWASP ZAP API scan)
+        run: |
+          mkdir -p zap && chmod 777 zap
+          # -I: warnings alone don't fail this step; the gate below decides.
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+            zap-api-scan.py -t http://localhost:8000/openapi.json -f openapi -I \
+            -r zap-report.html -J zap-report.json -w zap-report.md
+
+      - name: Fail on high-risk DAST findings
+        run: python3 scripts/zap_gate.py zap/zap-report.json
+
+      - name: Upload DAST reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dast-report
+          path: zap/
 
       - name: Collect deployment evidence
         if: always()
