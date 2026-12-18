@@ -6,6 +6,10 @@ services:
       - "8000:8000"
     environment:
       LOG_LEVEL: INFO
+      OTEL_SERVICE_NAME: taskflow-api
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    depends_on:
+      - jaeger
     restart: unless-stopped
 
   prometheus:
@@ -35,3 +39,8 @@ services:
       - prometheus
     restart: unless-stopped
 
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - "16686:16686"  # Jaeger UI
+    restart: unless-stopped
