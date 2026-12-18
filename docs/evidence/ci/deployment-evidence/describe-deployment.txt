@@ -1,0 +1,44 @@
+Name:                   taskflow-api
+Namespace:              taskflow
+CreationTimestamp:      Fri, 18 Dec 2026 19:27:21 +0000
+Labels:                 app.kubernetes.io/name=taskflow-api
+                        app.kubernetes.io/part-of=taskflow
+Annotations:            deployment.kubernetes.io/revision: 1
+Selector:               app.kubernetes.io/name=taskflow-api
+Replicas:               1 desired | 1 updated | 1 total | 1 available | 0 unavailable
+StrategyType:           RollingUpdate
+MinReadySeconds:        0
+RollingUpdateStrategy:  0 max unavailable, 1 max surge
+Pod Template:
+  Labels:  app.kubernetes.io/name=taskflow-api
+  Containers:
+   api:
+    Image:      taskflow-api:ci
+    Port:       8000/TCP (http)
+    Host Port:  0/TCP (http)
+    Limits:
+      cpu:     500m
+      memory:  256Mi
+    Requests:
+      cpu:      50m
+      memory:   96Mi
+    Liveness:   http-get http://:http/health delay=5s timeout=1s period=10s successThreshold=1 failureThreshold=3
+    Readiness:  http-get http://:http/health delay=0s timeout=1s period=5s successThreshold=1 failureThreshold=3
+    Environment Variables from:
+      taskflow-api-config  ConfigMap  Optional: false
+    Environment:           <none>
+    Mounts:                <none>
+  Volumes:                 <none>
+  Node-Selectors:          <none>
+  Tolerations:             <none>
+Conditions:
+  Type           Status  Reason
+  ----           ------  ------
+  Available      True    MinimumReplicasAvailable
+  Progressing    True    NewReplicaSetAvailable
+OldReplicaSets:  <none>
+NewReplicaSet:   taskflow-api-7c8f6464fc (1/1 replicas created)
+Events:
+  Type    Reason             Age   From                   Message
+  ----    ------             ----  ----                   -------
+  Normal  ScalingReplicaSet  75s   deployment-controller  Scaled up replica set taskflow-api-7c8f6464fc from 0 to 1
