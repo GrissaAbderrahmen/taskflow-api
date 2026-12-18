@@ -1,4 +1,4 @@
-"""Observability: Prometheus metrics and structured JSON logs."""
+"""Observability: Prometheus metrics, structured JSON logs and OpenTelemetry tracing."""
 
 import json
 import logging
@@ -7,6 +7,12 @@ import time
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
+from opentelemetry import trace
+from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
 REQUESTS = Counter("http_requests_total", "HTTP requests", ["method", "route", "status"])
@@ -38,8 +44,20 @@ def setup_logging() -> None:
     logging.getLogger("uvicorn.access").disabled = True  # replaced by our own request log
 
 
+def setup_tracing(app: FastAPI) -> None:
+    service = os.getenv("OTEL_SERVICE_NAME", "taskflow-api")
+    provider = TracerProvider(resource=Resource.create({"service.name": service}))
+    if os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT"):  # e.g. http://jaeger:4318
+        provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
+    trace.set_tracer_provider(provider)
+    FastAPIInstrumentor.instrument_app(
+        app, excluded_urls="/health,/metrics", exclude_spans=["receive", "send"]
+    )
+
+
 def setup_observability(app: FastAPI) -> None:
     setup_logging()
+    setup_tracing(app)
 
     @app.middleware("http")
     async def observe(request: Request, call_next) -> Response:
@@ -58,6 +76,9 @@ def setup_observability(app: FastAPI) -> None:
             "status": response.status_code, "duration_ms": round(duration * 1000, 2),
             "client": request.client.host if request.client else None,
         }  # fmt: skip
+        span = trace.get_current_span().get_span_context()
+        if span.is_valid:  # /health and /metrics are not traced
+            fields["trace_id"] = response.headers["X-Trace-Id"] = format(span.trace_id, "032x")
         level = logging.ERROR if response.status_code >= 500 else logging.INFO
         logger.log(level, "request", extra={"fields": fields})
         return response
