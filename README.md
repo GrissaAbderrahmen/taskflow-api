@@ -1,5 +1,7 @@
 # TaskFlow API
 
+[![CI/CD](https://github.com/GrissaAbderrahmen/taskflow-api/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/GrissaAbderrahmen/taskflow-api/actions/workflows/ci-cd.yml)
+
 A small task-manager REST API built with FastAPI, used to practice DevOps end to end:
 CI/CD, Docker, Kubernetes, observability and security scanning.
 

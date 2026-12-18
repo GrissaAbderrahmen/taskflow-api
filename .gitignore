@@ -21,3 +21,4 @@ Thumbs.db
 
 # Scan reports generated locally
 reports/
+coverage.xml
