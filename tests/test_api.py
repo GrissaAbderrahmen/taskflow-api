@@ -48,10 +48,21 @@ def test_partial_update_keeps_other_fields():
     assert body["description"] == "keep me"
 
 
-def test_update_ignores_explicit_nulls():
+@pytest.mark.parametrize("field", ["title", "description", "done"])
+def test_update_rejects_explicit_nulls(field):
     task = create("a")
-    response = client.patch(f"/tasks/{task['id']}", json={"title": None})
-    assert response.json()["title"] == "a"
+    response = client.patch(f"/tasks/{task['id']}", json={field: None})
+    assert response.status_code == 422
+    assert client.get(f"/tasks/{task['id']}").json() == task
+
+
+def test_store_is_capped(monkeypatch):
+    monkeypatch.setattr("app.main.MAX_TASKS", 2)
+    create("a")
+    create("b")
+    response = client.post("/tasks", json={"title": "c"})
+    assert response.status_code == 507
+    assert len(client.get("/tasks").json()) == 2
 
 
 def test_delete_task():
