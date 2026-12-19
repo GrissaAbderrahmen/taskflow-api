@@ -8,7 +8,7 @@
 ## 1. Architecture
 
 TaskFlow is a small REST API for managing tasks (create, list and filter, read, update, delete),
-written with FastAPI. The API logic is 108 lines (`app/main.py`); metrics, logs and tracing are
+written with FastAPI. The API logic is 119 lines (`app/main.py`); metrics, logs and tracing are
 in `app/observability.py`. Tasks are kept in memory, so the service runs as a single replica.
 The same four services (API, Prometheus, Grafana, Jaeger) run in docker-compose and in a
 Kubernetes namespace, built from the same configuration files.
@@ -19,7 +19,7 @@ Kubernetes namespace, built from the same configuration files.
 
 | Area | Tools | Why |
 |---|---|---|
-| API and tests | Python 3.13, FastAPI, Pydantic, pytest, ruff | Validation and an OpenAPI spec with little code; 27 tests, 99 % coverage (gate: 90 %) |
+| API and tests | Python 3.13, FastAPI, Pydantic, pytest, ruff | Validation and an OpenAPI spec with little code; 30 tests, 99 % coverage (gate: 90 %) |
 | Containers | Docker (multi-stage, non-root), docker-compose | Small image; the whole stack starts with one command |
 | Registry | GitHub Container Registry | Uses the built-in `GITHUB_TOKEN`; Docker Hub is optional through secrets |
 | Orchestration | kind, kustomize | Real Kubernetes locally and in CI; one config shared with compose |
@@ -37,7 +37,8 @@ traces reach Jaeger and that Grafana serves the dashboard, and then runs the **D
 `main`, the exact image that passed all of this is **published** to GHCR as `latest` and
 `sha-<commit>`: it is promoted, never rebuilt. Actions are pinned to commit SHAs and every job has
 least-privilege permissions. `main` is protected: every task went through its own
-GitHub issue and pull request, merged only after a green pipeline.
+GitHub issue and pull request, merged only after a green pipeline. A peer review exchange with
+Mahmoud Amri found six issues in this project; all were fixed in #30.
 
 ## 4. Observability
 
@@ -72,9 +73,9 @@ GitHub issue and pull request, merged only after a green pipeline.
 
 kustomize builds the `taskflow` namespace: the API ConfigMap, Deployment and Service, plus
 Prometheus, Grafana and Jaeger, whose ConfigMaps are generated from the files docker-compose uses.
-The API has readiness and liveness probes on `/health`, CPU and memory requests and limits, and a
-rolling update with `maxUnavailable: 0` (a redeploy showed the new pod Ready before the old one
-stopped). `scripts/kind-deploy.sh` deploys locally (kind v0.33, Kubernetes v1.37) and in CI.
+The API has readiness and liveness probes on `/health`, CPU and memory requests and limits, and the
+`Recreate` update strategy: with tasks in memory, a rolling update would briefly run two pods
+holding different data (found in peer review). `scripts/kind-deploy.sh` deploys locally (kind v0.33, Kubernetes v1.37) and in CI.
 
 ## 7. Lessons learned
 
@@ -84,4 +85,5 @@ stopped). `scripts/kind-deploy.sh` deploys locally (kind v0.33, Kubernetes v1.37
 4. **Isolate tools.** Installing Semgrep next to the app downgraded OpenTelemetry packages; scanners now run in their own job.
 5. **Promote, don't rebuild.** The image that was tested, deployed and scanned is the one that ships.
 6. **Local friction is real.** Slow pulls into kind and an image-store incompatibility (`kind load` failed; `docker save --platform` plus `kind load image-archive` worked), and CRLF line endings on Windows (fixed with `.gitattributes`).
-7. **State drives architecture.** In-memory data forces one replica. Next steps: a database to scale out, an Ingress with TLS, alerting rules, log aggregation (Loki) and a cloud cluster.
+7. **Peer review sees what the author doesn't.** A classmate found a race in the store, no size cap, and a rolling update that split the in-memory data.
+8. **State drives architecture.** In-memory data forces one replica. Next steps: a database to scale out, an Ingress with TLS, alerting rules, log aggregation (Loki) and a cloud cluster.

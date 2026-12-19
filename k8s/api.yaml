@@ -16,11 +16,10 @@ metadata:
 spec:
   # One replica: tasks are kept in memory, so several pods would each hold different data.
   replicas: 1
+  # Recreate: a rolling update would run the old and new pod side by side, each with its own
+  # tasks. A deploy therefore stops the old pod first and starts with an empty store.
   strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 0
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: taskflow-api

@@ -11,7 +11,7 @@ Every pull request and every push to `main` runs the
 
 | Job | Result on `main` |
 |---|---|
-| Lint and test | 26 tests passed, 99 % coverage (27 since #24) ([JUnit](evidence/ci/test-reports/reports/junit.xml), [coverage](evidence/ci/test-reports/coverage.xml)) |
+| Lint and test | 26 tests passed, 99 % coverage (30 on `main` today) ([JUnit](evidence/ci/test-reports/reports/junit.xml), [coverage](evidence/ci/test-reports/coverage.xml)) |
 | SAST (Bandit, Semgrep, pip-audit) | 0 findings ([Bandit](evidence/ci/sast-reports/bandit.sarif), [Semgrep](evidence/ci/sast-reports/semgrep.sarif)) |
 | Build and smoke-test image | Passed |
 | Deploy to Kubernetes (kind) and DAST | Passed ([deployment evidence](evidence/ci/deployment-evidence/), [ZAP report](evidence/ci/dast-report/zap-report.md)) |
@@ -103,6 +103,16 @@ pod/taskflow-api-75cc77c54f-v5kpk   1/1     Running   0          17s
 
 The API pod's probes, resources and security context:
 [`evidence/k8s-api-hardening.json`](evidence/k8s-api-hardening.json).
+
+## Peer review
+
+Exchanged with **Mahmoud Amri** and his project
+[spendly-devops](https://github.com/Mahmoud35amri/spendly-devops).
+
+| Direction | Reviews | Points |
+|---|---|---|
+| Given | [#17](https://github.com/Mahmoud35amri/spendly-devops/pull/17#pullrequestreview-6423618192), [#21](https://github.com/Mahmoud35amri/spendly-devops/pull/21#pullrequestreview-6423617954), [#26](https://github.com/Mahmoud35amri/spendly-devops/pull/26#pullrequestreview-6423617357), [#28](https://github.com/Mahmoud35amri/spendly-devops/pull/28#pullrequestreview-6423617712) | Health check that always answers 200, an import loop with no limit, actions pinned to tags, an unpinned base image |
+| Received | [#13](https://github.com/GrissaAbderrahmen/taskflow-api/pull/13#pullrequestreview-6423859184), [#17](https://github.com/GrissaAbderrahmen/taskflow-api/pull/17#pullrequestreview-6423859325), [#18](https://github.com/GrissaAbderrahmen/taskflow-api/pull/18#pullrequestreview-6423859430), [#21](https://github.com/GrissaAbderrahmen/taskflow-api/pull/21#pullrequestreview-6423859510) | Six points, all fixed in [#30](https://github.com/GrissaAbderrahmen/taskflow-api/pull/30) |
 
 ## GitHub workflow
 

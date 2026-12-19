@@ -59,6 +59,11 @@ def setup_tracing(app: FastAPI) -> None:
     )
 
 
+def current_trace_id() -> str | None:
+    span = trace.get_current_span().get_span_context()
+    return format(span.trace_id, "032x") if span.is_valid else None  # /health, /metrics: no span
+
+
 def setup_observability(app: FastAPI) -> None:
     setup_logging()
     setup_tracing(app)
@@ -69,7 +74,9 @@ def setup_observability(app: FastAPI) -> None:
         try:
             response = await call_next(request)
         except Exception:
-            logger.exception("Unhandled error", extra={"fields": {"path": request.url.path}})
+            fields = {"method": request.method, "path": request.url.path}
+            fields["trace_id"] = current_trace_id()
+            logger.exception("Unhandled error", extra={"fields": fields})
             response = JSONResponse({"detail": "Internal Server Error"}, status_code=500)
         duration = time.perf_counter() - start
         route = getattr(request.scope.get("route"), "path", "unmatched")
@@ -80,9 +87,8 @@ def setup_observability(app: FastAPI) -> None:
             "status": response.status_code, "duration_ms": round(duration * 1000, 2),
             "client": request.client.host if request.client else None,
         }  # fmt: skip
-        span = trace.get_current_span().get_span_context()
-        if span.is_valid:  # /health and /metrics are not traced
-            fields["trace_id"] = response.headers["X-Trace-Id"] = format(span.trace_id, "032x")
+        if trace_id := current_trace_id():
+            fields["trace_id"] = response.headers["X-Trace-Id"] = trace_id
         level = logging.ERROR if response.status_code >= 500 else logging.INFO
         logger.log(level, "request", extra={"fields": fields})
         return response

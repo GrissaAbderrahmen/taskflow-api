@@ -9,7 +9,7 @@ security scanning (SAST and DAST).
 
 **Author:** Grissa Abderrahmen, class GRP D. DevOps course project.
 
-- **API logic:** [`app/main.py`](app/main.py), 108 lines, under the 150-line budget
+- **API logic:** [`app/main.py`](app/main.py), 119 lines, under the 150-line budget
 - **Observability wiring:** [`app/observability.py`](app/observability.py)
 - **Final report:** [`docs/REPORT.md`](docs/REPORT.md)
 
@@ -195,8 +195,9 @@ The manifests are in [`k8s/`](k8s/) and are built with kustomize.
 | `k8s/kustomization.yaml` | Ties it together, sets the namespace and the image |
 
 The API Deployment has readiness and liveness probes on `/health`, CPU and memory requests
-and limits, a zero-downtime rolling update (`maxUnavailable: 0`), and runs non-root with a
-read-only root filesystem, no Linux capabilities and the default seccomp profile.
+and limits, and runs non-root with a read-only root filesystem, no Linux capabilities and the
+default seccomp profile. It uses the `Recreate` strategy: tasks live in memory, so a rolling
+update would briefly run two pods holding different data. Each deploy starts with an empty store.
 
 ### Deploy to kind
 

@@ -3,7 +3,7 @@ services:
     build: .
     image: taskflow-api:local
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       LOG_LEVEL: INFO
       OTEL_SERVICE_NAME: taskflow-api
@@ -17,7 +17,7 @@ services:
     volumes:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     depends_on:
       - taskflow-api
     restart: unless-stopped
@@ -25,7 +25,8 @@ services:
   grafana:
     image: grafana/grafana:13.4.0
     environment:
-      # Local demo: anyone can view dashboards; log in as admin to edit.
+      # Local demo: anyone can view dashboards; log in as admin to edit. Every port is published
+      # on 127.0.0.1 only, so the default admin password is never reachable from the network.
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
@@ -34,7 +35,7 @@ services:
       - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./observability/grafana/dashboards:/etc/grafana/dashboards:ro
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       - prometheus
     restart: unless-stopped
@@ -42,5 +43,5 @@ services:
   jaeger:
     image: jaegertracing/jaeger:2.23.0
     ports:
-      - "16686:16686"  # Jaeger UI
+      - "127.0.0.1:16686:16686"  # Jaeger UI
     restart: unless-stopped

@@ -70,6 +70,8 @@ def test_unhandled_errors_return_500_and_are_logged(caplog):
     assert response.json() == {"detail": "Internal Server Error"}
     errors = [r for r in caplog.records if r.levelno == logging.ERROR and r.exc_info]
     assert "kaboom" in str(errors[0].exc_info[1])
+    assert errors[0].fields["method"] == "GET"
+    assert errors[0].fields["trace_id"] == response.headers["X-Trace-Id"]
 
 
 def test_json_formatter_outputs_one_json_object():
